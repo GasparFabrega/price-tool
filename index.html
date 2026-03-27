@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Price Tool">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>Price Tool</title>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --surface: #141414;
+      --border: #2a2a2a;
+      --border-active: #0071e3;
+      --text: #e8e8e8;
+      --text-bright: #f5f5f7;
+      --text-muted: #86868b;
+      --text-dim: #48484a;
+      --blue: #0071e3;
+      --blue-light: #2997ff;
+      --green: #30d158;
+      --green-dark: #28a745;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+      --sans: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Segoe UI', sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100dvh;
+      padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom) 16px;
+      overflow-x: hidden;
+    }
+
+    .container { max-width: 720px; margin: 0 auto; padding: 24px 0; }
+
+    /* Header */
+    .header { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+    .header-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, #1d1d1f, #2d2d2f);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; border: 1px solid #333;
+    }
+    .header h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; color: var(--text-bright); }
+    .header p { font-size: 12px; color: var(--text-muted); letter-spacing: 0.02em; margin-top: 2px; }
+
+    /* Steps */
+    .steps { display: flex; gap: 8px; margin-bottom: 28px; }
+    .step { flex: 1; text-align: center; }
+    .step-bar { height: 3px; border-radius: 2px; background: #1d1d1f; margin-bottom: 6px; transition: background 0.4s ease; }
+    .step-bar.active { background: linear-gradient(90deg, var(--blue), var(--blue-light)); }
+    .step-label { font-size: 11px; color: var(--text-dim); font-weight: 400; letter-spacing: 0.01em; transition: color 0.3s; }
+    .step-label.active { color: var(--blue-light); font-weight: 500; }
+
+    /* Card */
+    .card {
+      background: var(--surface); border-radius: var(--radius);
+      border: 1px solid var(--border); padding: 18px; margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 12px; color: var(--text-muted); margin-bottom: 12px;
+      text-transform: uppercase; letter-spacing: 0.06em; font-weight: 500;
+    }
+
+    /* Textarea */
+    textarea {
+      width: 100%; min-height: 220px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px; color: var(--text); font-size: 14px;
+      font-family: var(--mono); line-height: 1.7; resize: vertical;
+      outline: none; transition: border-color 0.2s;
+    }
+    textarea:focus { border-color: var(--blue); }
+    textarea::placeholder { color: #38383a; }
+
+    /* Buttons */
+    .btn-row { display: flex; gap: 10px; margin-top: 14px; }
+    .btn {
+      padding: 14px 20px; border: none; border-radius: 12px;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+      letter-spacing: -0.01em; transition: all 0.2s; font-family: var(--sans);
+    }
+    .btn-primary {
+      flex: 1; background: linear-gradient(135deg, var(--blue), #0077ED); color: #fff;
+    }
+    .btn-primary:disabled { background: #1d1d1f; color: var(--text-dim); cursor: default; }
+    .btn-green { flex: 1; background: linear-gradient(135deg, var(--green), var(--green-dark)); color: #fff; }
+    .btn-secondary {
+      padding: 14px 18px; background: #1d1d1f; color: var(--text-muted);
+      border: 1px solid var(--border); font-size: 14px;
+    }
+    .btn-copied { background: linear-gradient(135deg, var(--green), var(--green-dark)) !important; }
+
+    /* Operation grid */
+    .op-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .op-btn {
+      padding: 12px 14px; background: #1d1d1f; color: var(--text-muted);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      font-size: 14px; font-weight: 500; cursor: pointer;
+      display: flex; align-items: center; gap: 8px; transition: all 0.15s;
+      font-family: var(--sans);
+    }
+    .op-btn.active { background: var(--blue); color: #fff; border-color: #0077ED; }
+    .op-btn .op-icon {
+      font-size: 16px; font-weight: 700; width: 20px; text-align: center; opacity: 0.5;
+    }
+    .op-btn.active .op-icon { opacity: 1; }
+
+    /* Amount input */
+    .amount-row { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+    .amount-symbol { color: var(--text-dim); font-size: 18px; }
+    .amount-input {
+      flex: 1; padding: 12px 14px; background: var(--bg);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      color: var(--text-bright); font-size: 22px; font-weight: 600;
+      font-family: var(--mono); outline: none; letter-spacing: -0.02em;
+    }
+    .amount-input:focus { border-color: var(--blue); }
+
+    /* Product list */
+    .product-list { max-height: 300px; overflow-y: auto; }
+    .product-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid #1d1d1f;
+    }
+    .product-name { font-size: 14px; color: #d1d1d6; flex: 1; margin-right: 12px; }
+    .category-row {
+      padding: 12px 0 6px; border-bottom: 1px solid #1d1d1f;
+    }
+    .category-name {
+      font-size: 12px; color: var(--blue-light); font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.03em;
+    }
+    .price-group { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .price-old {
+      font-size: 12px; color: var(--text-dim); text-decoration: line-through; font-family: var(--mono);
+    }
+    .price-arrow { color: var(--blue-light); font-size: 12px; }
+    .price-arrow-green { color: var(--green); font-size: 11px; }
+    .price-new-preview { font-size: 14px; color: var(--green); font-weight: 600; font-family: var(--mono); }
+    .price-current { font-size: 14px; color: var(--text-dim); font-family: var(--mono); }
+    .price-final { font-size: 15px; color: var(--text-bright); font-weight: 600; font-family: var(--mono); }
+
+    /* Success banner */
+    .success-banner {
+      background: linear-gradient(135deg, #0a1a0a, #0d1f0d);
+      border-radius: var(--radius); border: 1px solid #1a3a1a;
+      padding: 18px; margin-bottom: 14px; text-align: center;
+    }
+    .success-banner .icon { font-size: 28px; }
+    .success-banner .title { font-size: 16px; font-weight: 600; color: var(--green); margin: 8px 0 4px; }
+    .success-banner .subtitle { font-size: 13px; color: var(--text-muted); }
+
+    /* Fade in */
+    .fade-in { animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 3px; }
+
+    /* Hide number input spinners on mobile */
+    input[type="number"] { -moz-appearance: textfield; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="container" id="app"></div>
+
+  <script>
+    // --- State ---
+    let state = {
+      rawText: '',
+      products: [],
+      operation: 'add',
+      amount: 80,
+      applied: false,
+      copied: false,
+      step: 'input',
+    };
+
+    const SAMPLE = `*🔷IPAD A16 11"*🔷
+128G - u$ 470 ( Blue )
+256G - u$ 570 ( Blue - Pink - Silver - Yellow )
+🔷IPAD AIR 11" M3🔷
+128G - u$ 680 ( Space - Star - Purple - Blue )
+🔷IPAD AIR 11" M4🔷
+128G - u$ 780 ( Space )
+256G - u$ 880 ( Space - Blue - Purple - Star )
+🔷IPAD PRO 11" M5🔷
+256G - u$ 1050 ( Silver )
+🔷IPAD PRO 13" M5🔷
+256G - u$ 1360 ( Space )
+512G - u$ 1630 ( Space Black)
+🔹 OTROS ACCESORIOS🔹
+AIRTAG PACK ( X4 ) .- u$ 140
+PENCIL USBC .- u$ 160`;
+
+    // --- Smart Parser ---
+    // Detects prices in many formats: u$ 470, us375, u$s470, US$ 140, $470, 470 USD, etc.
+    // Lines without a price are treated as category headers or detail lines
+    function parseList(text) {
+      const lines = text.trim().split('\n');
+      let currentCategory = '';
+      const results = [];
+
+      lines.forEach((rawLine, i) => {
+        const line = rawLine.trim();
+        if (!line) return;
+
+        // Try to find a price with various patterns (order matters — most specific first):
+        const pricePatterns = [
+          { rx: /[uU]\$[sS]?\s*(\d[\d.,]*)/, type: 'u$' },      // u$ 470, u$s470, U$S 1050
+          { rx: /US\$\s*(\d[\d.,]*)/i, type: 'US$' },             // US$ 140
+          { rx: /[uU][sS]\s*(\d[\d.,]*)/, type: 'us' },           // us375, US 440, us 500
+          { rx: /\$\s*(\d[\d.,]*)/, type: '$' },                   // $ 470, $470
+          { rx: /(\d[\d.,]*)\s*(?:USD|usd)/i, type: 'USD' },      // 470 USD
+          { rx: /[\-\.]+\s*[uU]\$[sS]?\s*(\d[\d.,]*)/, type: '.-u$' }, // .- u$ 140
+        ];
+
+        let priceMatch = null;
+        let priceValue = 0;
+        let matchedType = null;
+
+        for (const { rx, type } of pricePatterns) {
+          const m = line.match(rx);
+          if (m) {
+            let raw = m[1].replace(/,/g, '');
+            // If format is like 1.050 or 1.630 (dot + 3 digits), treat dot as thousands
+            if (/^\d{1,3}(\.\d{3})+$/.test(raw)) {
+              raw = raw.replace(/\./g, '');
+            }
+            const val = parseFloat(raw);
+            if (!isNaN(val) && val > 0) {
+              priceMatch = m;
+              priceValue = val;
+              matchedType = type;
+              break;
+            }
+          }
+        }
+
+        if (priceMatch && priceValue > 0) {
+          // This line has a price — it's a product
+          let name = line;
+
+          // Remove the price and its currency prefix from the line to get the product name
+          const removePatterns = [
+            /[.\-\s]*[uU]\$[sS]?\s*\d[\d.,]*/,     // u$ 470, .- u$ 140
+            /[.\-\s]*US\$\s*\d[\d.,]*/i,             // US$ 140
+            /[.\-\s]*[uU][sS]\s*\d[\d.,]*/,          // us375, us 500
+            /[.\-\s]*\$\s*\d[\d.,]*/,                 // $470
+            /\d[\d.,]*\s*(?:USD|usd)/i,               // 470 USD
+          ];
+          for (const rp of removePatterns) {
+            name = name.replace(rp, ' ');
+          }
+
+          // Clean emojis used as bullet points
+          name = name.replace(/[📱💻⌚🎧🔷🔹🔶🔸⭐✨💎🍎]/gu, '');
+          // Clean up extra spaces and dashes
+          name = name.replace(/\s+/g, ' ').replace(/^\s*[-–—.]+\s*/, '').replace(/\s*[-–—.]+\s*$/, '').trim();
+
+          // If we have a current category, prepend it for context
+          let displayName = name;
+          if (currentCategory) {
+            displayName = currentCategory + ' — ' + name;
+          }
+
+          results.push({
+            id: i,
+            name: displayName,
+            shortName: name,
+            price: priceValue,
+            valid: true,
+            isHeader: false,
+            originalLine: rawLine,
+            category: currentCategory,
+            priceType: matchedType,
+          });
+        } else {
+          // No price found
+          // Check if it's a color/detail line like "(Green/violet/gray/white)"
+          const isDetailLine = /^\(.*\)\s*$/.test(line);
+
+          if (!isDetailLine) {
+            // Treat as category header
+            let catName = line
+              .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}\u{200D}\u{20E3}\u{E0020}-\u{E007F}*]/gu, '')
+              .replace(/\s+/g, ' ')
+              .trim();
+            if (catName) {
+              currentCategory = catName;
+            }
+          }
+
+          results.push({
+            id: i,
+            name: line,
+            price: 0,
+            valid: false,
+            isHeader: !isDetailLine,
+            isDetail: isDetailLine,
+            originalLine: rawLine,
+          });
+        }
+      });
+
+      return results;
+    }
+
+    function fmt(n) {
+      return n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
+    function calcNew(price) {
+      switch (state.operation) {
+        case 'add': return price + state.amount;
+        case 'subtract': return Math.max(0, price - state.amount);
+        case 'percentage': return price * (1 + state.amount / 100);
+        case 'fixed': return state.amount;
+        default: return price;
+      }
+    }
+
+    function opLabel() {
+      const a = state.amount;
+      const labels = { add: `+$${a}`, subtract: `-$${a}`, percentage: `+${a}%`, fixed: `= $${a}` };
+      return labels[state.operation];
+    }
+
+    // Rebuild the original text with updated prices
+    function getOutput() {
+      return state.products.map(p => {
+        if (!p.valid) return p.originalLine; // keep headers/detail lines as-is
+        let line = p.originalLine;
+        // Replace price in the original line preserving the currency format
+        const replacePatterns = [
+          /([uU]\$[sS]?\s*)\d[\d.,]*/,       // u$ 470
+          /(US\$\s*)\d[\d.,]*/i,              // US$ 140
+          /([uU][sS]\s*)\d[\d.,]*/,           // us375, us 500
+          /(\$\s*)\d[\d.,]*/,                  // $470
+          /\d[\d.,]*(\s*(?:USD|usd))/i,        // 470 USD (keep suffix)
+        ];
+        for (const pattern of replacePatterns) {
+          if (pattern.test(line)) {
+            // For "470 USD" pattern, the group is the suffix
+            if (pattern.source.startsWith('\\d')) {
+              line = line.replace(pattern, fmt(p.price) + '$1');
+            } else {
+              line = line.replace(pattern, '$1' + fmt(p.price));
+            }
+            return line;
+          }
+        }
+        // Fallback
+        return line + ' → us' + fmt(p.price);
+      }).join('\n');
+    }
+
+    // --- Actions ---
+    function goStep(s) { state.step = s; render(); }
+
+    function handleParse() {
+      const parsed = parseList(state.rawText);
+      if (parsed.length > 0) {
+        state.products = parsed;
+        state.applied = false;
+        state.step = 'edit';
+        render();
+      }
+    }
+
+    function loadSample() {
+      state.rawText = SAMPLE;
+      render();
+      // Focus textarea
+      const ta = document.querySelector('textarea');
+      if (ta) ta.value = SAMPLE;
+    }
+
+    function setOp(op) { state.operation = op; render(); }
+    function setAmount(val) { state.amount = parseFloat(val) || 0; render(); }
+
+    function applyChanges() {
+      state.products = state.products.map(p =>
+        p.valid ? { ...p, originalPrice: p.price, price: calcNew(p.price) } : p
+      );
+      state.applied = true;
+      state.step = 'result';
+      render();
+    }
+
+    async function copyList() {
+      const text = getOutput();
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta);
+        ta.select(); document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      state.copied = true; render();
+      setTimeout(() => { state.copied = false; render(); }, 2000);
+    }
+
+    function reset() {
+      state = { rawText: '', products: [], operation: 'add', amount: 80, applied: false, copied: false, step: 'input' };
+      render();
+    }
+
+    // --- Render ---
+    function render() {
+      const app = document.getElementById('app');
+      const stepIdx = ['input', 'edit', 'result'].indexOf(state.step);
+      const validProducts = state.products.filter(p => p.valid);
+
+      let html = `
+        <div class="header">
+          <div class="header-icon"></div>
+          <div>
+            <h1>Price Tool</h1>
+            <p>Modificá precios de tu listado al instante</p>
+          </div>
+        </div>
+        <div class="steps">
+          ${['Pegar listado', 'Configurar', 'Resultado'].map((label, i) => `
+            <div class="step">
+              <div class="step-bar ${stepIdx >= i ? 'active' : ''}"></div>
+              <span class="step-label ${stepIdx >= i ? 'active' : ''}">${label}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      if (state.step === 'input') {
+        // Escape HTML inside textarea to prevent injection
+        const escaped = state.rawText.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        html += `<div class="fade-in">
+          <textarea id="rawInput" placeholder="Pegá tu listado acá...\n\nAcepta cualquier formato con precios:\n128G - u$ 470 ( Blue )\nus375, $999, 470 USD...">${escaped}</textarea>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnParse">Procesar listado →</button>
+            <button class="btn btn-secondary" id="btnDemo">Demo</button>
+          </div>
+        </div>`;
+      }
+
+      if (state.step === 'edit') {
+        const ops = [
+          { key: 'add', label: 'Sumar $', icon: '+' },
+          { key: 'subtract', label: 'Restar $', icon: '−' },
+          { key: 'percentage', label: 'Sumar %', icon: '%' },
+          { key: 'fixed', label: 'Precio fijo', icon: '=' },
+        ];
+        html += `<div class="fade-in">
+          <div class="card">
+            <div class="card-title">Operación</div>
+            <div class="op-grid">
+              ${ops.map(o => `
+                <button class="op-btn ${state.operation === o.key ? 'active' : ''}" onclick="setOp('${o.key}')">
+                  <span class="op-icon">${o.icon}</span>${o.label}
+                </button>
+              `).join('')}
+            </div>
+            <div class="card-title" style="margin-top:16px">${state.operation === 'percentage' ? 'Porcentaje' : 'Monto (USD)'}</div>
+            <div class="amount-row">
+              <span class="amount-symbol">${state.operation === 'percentage' ? '%' : '$'}</span>
+              <input type="number" class="amount-input" value="${state.amount}" oninput="setAmount(this.value)">
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Vista previa — ${validProducts.length} productos</div>
+            <div class="product-list">
+              ${state.products.map(p => {
+                if (p.isHeader && !p.valid) {
+                  return `<div class="category-row"><span class="category-name">${p.name}</span></div>`;
+                }
+                if (!p.valid) return '';
+                return `
+                <div class="product-row">
+                  <span class="product-name">${p.shortName || p.name}</span>
+                  <div class="price-group">
+                    <span class="price-current">$${fmt(p.price)}</span>
+                    <span class="price-arrow">→</span>
+                    <span class="price-new-preview">$${fmt(calcNew(p.price))}</span>
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" onclick="goStep('input')">← Atrás</button>
+            <button class="btn btn-green" onclick="applyChanges()">Aplicar ${opLabel()} a todos →</button>
+          </div>
+        </div>`;
+      }
+
+      if (state.step === 'result') {
+        html += `<div class="fade-in">
+          <div class="success-banner">
+            <div class="icon">✓</div>
+            <div class="title">Precios actualizados</div>
+            <div class="subtitle">${validProducts.length} productos modificados con ${opLabel()}</div>
+          </div>
+          <div class="card">
+            <div class="product-list">
+              ${state.products.map(p => {
+                if (p.isHeader && !p.valid) {
+                  return `<div class="category-row"><span class="category-name">${p.name}</span></div>`;
+                }
+                if (!p.valid) return '';
+                return `
+                <div class="product-row">
+                  <span class="product-name">${p.shortName || p.name}</span>
+                  <div class="price-group">
+                    ${p.originalPrice !== undefined ? `
+                      <span class="price-old">$${fmt(p.originalPrice)}</span>
+                      <span class="price-arrow-green">→</span>
+                    ` : ''}
+                    <span class="price-final">$${fmt(p.price)}</span>
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" onclick="reset()">Nuevo listado</button>
+            <button class="btn ${state.copied ? 'btn-copied' : 'btn-primary'}" onclick="copyList()">
+              ${state.copied ? '✓ Copiado!' : 'Copiar listado'}
+            </button>
+          </div>
+        </div>`;
+      }
+
+      app.innerHTML = html;
+
+      // Bind events after render
+      const ta = document.getElementById('rawInput');
+      if (ta) {
+        // Sync textarea → state on any input (typing, pasting, cutting)
+        const syncText = () => {
+          state.rawText = ta.value;
+          // Update button disabled state without full re-render
+          const btn = document.getElementById('btnParse');
+          if (btn) {
+            btn.disabled = !ta.value.trim();
+            btn.style.background = ta.value.trim()
+              ? 'linear-gradient(135deg, var(--blue), #0077ED)' : '#1d1d1f';
+            btn.style.color = ta.value.trim() ? '#fff' : 'var(--text-dim)';
+            btn.style.cursor = ta.value.trim() ? 'pointer' : 'default';
+          }
+        };
+        ta.addEventListener('input', syncText);
+        ta.addEventListener('paste', () => setTimeout(syncText, 0));
+
+        // Initial button state
+        const btn = document.getElementById('btnParse');
+        if (btn) {
+          btn.disabled = !state.rawText.trim();
+          btn.style.background = state.rawText.trim()
+            ? 'linear-gradient(135deg, var(--blue), #0077ED)' : '#1d1d1f';
+          btn.style.color = state.rawText.trim() ? '#fff' : 'var(--text-dim)';
+          btn.style.cursor = state.rawText.trim() ? 'pointer' : 'default';
+        }
+      }
+      const btnParse = document.getElementById('btnParse');
+      if (btnParse) btnParse.addEventListener('click', handleParse);
+      const btnDemo = document.getElementById('btnDemo');
+      if (btnDemo) btnDemo.addEventListener('click', loadSample);
+    }
+
+    // --- Init ---
+    render();
+
+    // --- Service Worker Registration ---
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
